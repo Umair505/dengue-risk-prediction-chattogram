@@ -84,3 +84,129 @@ target_year = target_week.dt.year
 
 print(f"Features ({len(FEATURES)}): {FEATURES}\n")
 
+
+# ------------------------------------------------------------------
+# 2. Models
+# ------------------------------------------------------------------
+def make_classifiers():
+    return {
+        "Logistic Regression": make_pipeline(
+            StandardScaler(),
+            LogisticRegression(class_weight="balanced", max_iter=2000)),
+        "Decision Tree": DecisionTreeClassifier(
+            max_depth=3, class_weight="balanced", random_state=RANDOM_STATE),
+        "Random Forest": RandomForestClassifier(
+            n_estimators=300, min_samples_leaf=3, class_weight="balanced",
+            random_state=RANDOM_STATE),
+    }
+
+
+def make_regressors():
+    return {
+        "Linear Regression": make_pipeline(StandardScaler(), LinearRegression()),
+        "Random Forest Regressor": RandomForestRegressor(
+            n_estimators=300, min_samples_leaf=3, random_state=RANDOM_STATE),
+    }
+
+
+def classification_metrics(name, y_true, y_pred, score):
+    """score = probability (or any number) that is higher for 'high risk'."""
+    auc = roc_auc_score(y_true, score) if y_true.nunique() == 2 and score is not None else np.nan
+    return {
+        "model": name,
+        "precision": precision_score(y_true, y_pred, zero_division=0),
+        "recall": recall_score(y_true, y_pred, zero_division=0),
+        "f1": f1_score(y_true, y_pred, zero_division=0),
+        "roc_auc": auc,
+        "true_pos": int(((y_true == 1) & (y_pred == 1)).sum()),
+        "false_pos": int(((y_true == 0) & (y_pred == 1)).sum()),
+        "false_neg": int(((y_true == 1) & (y_pred == 0)).sum()),
+    }
+
+
+def regression_metrics(name, y_true, y_pred):
+    return {
+        "model": name,
+        "MAE": mean_absolute_error(y_true, y_pred),
+        "RMSE": np.sqrt(mean_squared_error(y_true, y_pred)),
+    }
+
+
+def run_experiment(train_mask, test_mask, label):
+    """Train everything on train_mask, evaluate on test_mask."""
+    X_tr, X_te = X_all[train_mask], X_all[test_mask]
+    y_tr, y_te = y_all[train_mask], y_all[test_mask]
+
+    # --- Threshold from TRAINING data only ---
+    threshold = float(np.percentile(y_tr, PERCENTILE))
+    c_tr = (y_tr > threshold).astype(int)
+    c_te = (y_te > threshold).astype(int)
+    print(f"[{label}] train weeks={len(y_tr)} (high risk={c_tr.sum()}), "
+          f"test weeks={len(y_te)} (high risk={c_te.sum()}), "
+          f"threshold={threshold:.0f} cases/week")
+
+    cls_rows, reg_rows = [], []
+    preds = {"week_end": w.loc[test_mask, "week_end"],
+             "actual_cases": y_te, "actual_high_risk": c_te}
+
+    # --- Classification baselines ---
+    persist = (X_te["cases_b1"] > threshold).astype(int)
+    cls_rows.append(classification_metrics(
+        "Baseline: persistence", c_te, persist, X_te["cases_b1"]))
+    preds["persistence_class"] = persist
+
+    dummy = DummyClassifier(strategy="most_frequent").fit(X_tr, c_tr)
+    cls_rows.append(classification_metrics(
+        "Baseline: most common class", c_te, dummy.predict(X_te), None))
+
+    # --- Classification models ---
+    fitted_cls = {}
+    for name, model in make_classifiers().items():
+        model.fit(X_tr, c_tr)
+        proba = model.predict_proba(X_te)[:, 1]
+        pred = (proba >= 0.5).astype(int)
+        cls_rows.append(classification_metrics(name, c_te, pred, proba))
+        preds[f"{name}_proba"] = proba
+        fitted_cls[name] = model
+
+    # --- Regression baseline + models ---
+    reg_rows.append(regression_metrics("Baseline: persistence", y_te, X_te["cases_b1"]))
+    preds["persistence_cases"] = X_te["cases_b1"]
+    fitted_reg = {}
+    for name, model in make_regressors().items():
+        model.fit(X_tr, y_tr)
+        p = model.predict(X_te)
+        reg_rows.append(regression_metrics(name, y_te, p))
+        preds[f"{name}_cases"] = p
+        fitted_reg[name] = model
+
+    return (pd.DataFrame(cls_rows), pd.DataFrame(reg_rows), pd.DataFrame(preds),
+            fitted_cls, fitted_reg, threshold)
+
+
+# ------------------------------------------------------------------
+# 3. Validation run: train 2022-2023, validate on 2024 -> choose models
+# ------------------------------------------------------------------
+val_cls, val_reg, *_ = run_experiment(
+    target_year < VALID_YEAR, target_year == VALID_YEAR, "validation 2024")
+print("\nValidation (2024) - classification:")
+print(val_cls.round(3).to_string(index=False))
+print("\nValidation (2024) - regression:")
+print(val_reg.round(1).to_string(index=False))
+
+ml_cls = val_cls[~val_cls["model"].str.startswith("Baseline")]
+ml_reg = val_reg[~val_reg["model"].str.startswith("Baseline")]
+chosen_cls = ml_cls.sort_values(["f1", "roc_auc"], ascending=False)["model"].iloc[0]
+chosen_reg = ml_reg.sort_values("MAE")["model"].iloc[0]
+print(f"\nChosen on validation -> classifier: {chosen_cls} | regressor: {chosen_reg}")
+
+# ------------------------------------------------------------------
+# 4. Final run: train 2022-2024, test on 2025 (used only once)
+# ------------------------------------------------------------------
+print()
+test_cls, test_reg, test_preds, fitted_cls, fitted_reg, threshold = run_experiment(
+    target_year <= TRAIN_END_YEAR, target_year == TEST_YEAR, "final test 2025")
+print("\nTEST 2025 - classification:")
+print(test_cls.round(3).to_string(index=False))
+print("\nTEST 2025 - regression:")
+print(test_reg.round(1).to_string(index=False))
