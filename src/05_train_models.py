@@ -210,3 +210,59 @@ print("\nTEST 2025 - classification:")
 print(test_cls.round(3).to_string(index=False))
 print("\nTEST 2025 - regression:")
 print(test_reg.round(1).to_string(index=False))
+
+test_cls.to_csv(REPORT_DIR / "results_classification.csv", index=False)
+test_reg.to_csv(REPORT_DIR / "results_regression.csv", index=False)
+test_preds.to_csv(REPORT_DIR / "test_predictions.csv", index=False)
+
+# ------------------------------------------------------------------
+# 5. Figures for the report
+# ------------------------------------------------------------------
+names = ["Baseline: persistence"] + list(fitted_cls)
+fig, axes = plt.subplots(1, len(names), figsize=(4 * len(names), 3.6))
+for ax, name in zip(axes, names):
+    if name.startswith("Baseline"):
+        pred = test_preds["persistence_class"]
+    else:
+        pred = (test_preds[f"{name}_proba"] >= 0.5).astype(int)
+    cm = confusion_matrix(test_preds["actual_high_risk"], pred, labels=[0, 1])
+    ConfusionMatrixDisplay(cm, display_labels=["Normal", "High"]).plot(
+        ax=ax, colorbar=False, cmap="Blues")
+    ax.set_title(name, fontsize=10)
+fig.suptitle(f"Confusion matrices, test 2025 (high risk = > {threshold:.0f} cases/week)")
+fig.tight_layout()
+fig.savefig(C.FIG_DIR / "confusion_matrices.png", dpi=150)
+
+plt.figure(figsize=(11, 4))
+plt.plot(test_preds["week_end"] + pd.Timedelta(days=7), test_preds["actual_cases"],
+         "k-o", ms=3, label="Actual")
+plt.plot(test_preds["week_end"] + pd.Timedelta(days=7), test_preds["persistence_cases"],
+         "--", label="Persistence baseline")
+for name in fitted_reg:
+    plt.plot(test_preds["week_end"] + pd.Timedelta(days=7), test_preds[f"{name}_cases"],
+             label=name)
+plt.axhline(threshold, color="red", lw=0.8, ls=":", label="High-risk threshold")
+plt.ylabel("Weekly cases")
+plt.title("Next-week case predictions on the 2025 test set (Chattogram division)")
+plt.legend()
+plt.tight_layout()
+plt.savefig(C.FIG_DIR / "regression_test_2025.png", dpi=150)
+
+# ------------------------------------------------------------------
+# 6. Save the chosen models (already trained on 2022-2024) for the app
+# ------------------------------------------------------------------
+joblib.dump(fitted_cls[chosen_cls], MODEL_DIR / "classifier.joblib")
+joblib.dump(fitted_reg[chosen_reg], MODEL_DIR / "regressor.joblib")
+info = {
+    "classifier": chosen_cls,
+    "regressor": chosen_reg,
+    "features": FEATURES,
+    "threshold_cases_per_week": threshold,
+    "threshold_rule": f"{PERCENTILE}th percentile of next-week cases, training weeks 2022-{TRAIN_END_YEAR}",
+    "train_target_years": f"2022-{TRAIN_END_YEAR}",
+    "test_target_year": TEST_YEAR,
+    "chosen_by": "validation year 2024 (models trained on 2022-2023)",
+}
+(MODEL_DIR / "model_info.json").write_text(json.dumps(info, indent=2))
+print(f"\nSaved models and model_info.json to {MODEL_DIR}")
+print(f"Saved results tables to {REPORT_DIR} and figures to {C.FIG_DIR}")
