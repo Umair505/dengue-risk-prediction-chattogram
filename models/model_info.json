@@ -1,0 +1,31 @@
+{
+  "classifier": "Random Forest",
+  "regressor": "Random Forest Regressor",
+  "features": [
+    "rain_b1",
+    "rain_b2",
+    "rain_b3",
+    "rain_b4",
+    "tmax_b1",
+    "tmax_b2",
+    "tmax_b3",
+    "tmax_b4",
+    "tmin_b1",
+    "tmin_b2",
+    "tmin_b3",
+    "tmin_b4",
+    "humidity_b1",
+    "humidity_b2",
+    "humidity_b3",
+    "humidity_b4",
+    "cases_b1",
+    "cases_b2",
+    "week_of_year",
+    "month"
+  ],
+  "threshold_cases_per_week": 606.0,
+  "threshold_rule": "75th percentile of next-week cases, training weeks 2022-2024",
+  "train_target_years": "2022-2024",
+  "test_target_year": 2025,
+  "chosen_by": "validation year 2024 (models trained on 2022-2023)"
+}

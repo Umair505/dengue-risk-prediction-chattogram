@@ -20,6 +20,9 @@ COL_TMIN = "min temp"
 COL_RAIN = "rainfall"
 COL_HUMIDITY = "humidity"
 
+# Dates in the Kaggle file look like 1/13/2022 (month/day/year)
+DATE_FORMAT = "%m/%d/%Y"
+
 # The division we study (check the exact spelling with 01_inspect_data.py)
 DIVISION_NAME = "Chattogram"
 

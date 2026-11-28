@@ -6,3 +6,6 @@ venv/
 data/raw/*.csv
 data/raw/*.zip
 !data/raw/.gitkeep
+
+# team patch files (apply them, do not commit them)
+*.patch

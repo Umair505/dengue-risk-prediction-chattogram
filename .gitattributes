@@ -1,0 +1,5 @@
+# Keep LF line endings on every computer (Windows too),
+# so team patch files apply cleanly with "git apply".
+* text=auto eol=lf
+*.png binary
+*.joblib binary

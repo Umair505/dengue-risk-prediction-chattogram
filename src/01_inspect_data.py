@@ -30,7 +30,7 @@ if C.COL_DIVISION in df.columns:
     print(df[C.COL_DIVISION].value_counts())
 
 if C.COL_DATE in df.columns:
-    dates = pd.to_datetime(df[C.COL_DATE], errors="coerce")
+    dates = pd.to_datetime(df[C.COL_DATE], format=C.DATE_FORMAT, errors="coerce")
     print("\n=== Date range ===")
     print("From:", dates.min().date(), " To:", dates.max().date())
     print("Dates that could not be read:", dates.isna().sum())

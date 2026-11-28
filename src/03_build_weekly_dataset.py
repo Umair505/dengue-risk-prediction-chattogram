@@ -3,6 +3,7 @@ Step 3: Turn the daily Chattogram data into a clean WEEKLY dataset for ML.
 
 Run:  python src/03_build_weekly_dataset.py
 Output: data/processed/chattogram_weekly.csv
+        data/processed/chattogram_latest_week.csv  (last week, for the app's forecast)
 
 What it does:
  1. Keeps only Chattogram division rows.
@@ -28,7 +29,8 @@ df = df.rename(columns={
     C.COL_TMIN: "tmin", C.COL_RAIN: "rain", C.COL_HUMIDITY: "humidity",
 })[["date", "cases", "tmax", "tmin", "rain", "humidity"]]
 
-df["date"] = pd.to_datetime(df["date"], errors="coerce")
+# The Kaggle file writes dates as month/day/year (e.g. 1/13/2022), so we say so
+df["date"] = pd.to_datetime(df["date"], format=C.DATE_FORMAT, errors="coerce")
 df = df.dropna(subset=["date"]).drop_duplicates(subset="date").sort_values("date")
 
 # ---- 2. Check missing days ----
@@ -65,6 +67,15 @@ weekly["year"] = weekly.index.year
 
 # ---- 5. Target: next week's cases ----
 weekly["cases_next_week"] = weekly["cases"].shift(-1)
+
+# The LAST complete week has all its features but no "next week" yet.
+# We save it separately: the app uses it to make a real forecast for the
+# week right after the dataset ends (we do not know that week's cases).
+lag_cols = [c for c in weekly.columns if c != "cases_next_week"]
+latest = weekly.dropna(subset=lag_cols).tail(1).drop(columns="cases_next_week")
+latest.index.name = "week_end"
+latest.to_csv(C.PROCESSED_DIR / "chattogram_latest_week.csv")
+print(f"Latest complete week saved for forecasting: {latest.index[0].date()}")
 
 # Rows at the start (no lag) and the last row (no next week) cannot be used
 weekly = weekly.dropna()
