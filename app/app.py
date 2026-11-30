@@ -507,6 +507,29 @@ def page_model():
         st.warning(f"২০২৫ টেস্ট সেটে মাত্র **{ui.bn(n_pos)}টি** উচ্চ-ঝুঁকির সপ্তাহ, তাই এই স্কোরগুলো খুব অস্থির। "
                    f"ML মডেল দুটোই ধরেছে (recall ১.০), কিন্তু সীমার ঠিক নিচের অনেক সপ্তাহে ভুল সতর্কতা দিয়েছে।")
 
+    # ---- Which information does the model use? (from src/06_feature_importance.py) ----
+    with st.container(key="card_importance"):
+        st.markdown("#### মডেল কোন তথ্যের উপর সবচেয়ে বেশি নির্ভর করে?")
+        imp_path = REPORT_DIR / "feature_importance.csv"
+        if not imp_path.exists():
+            st.info("এই চার্ট দেখতে আগে চালান: `python src/06_feature_importance.py`")
+        else:
+            imp = pd.read_csv(imp_path).sort_values("mae_increase_mean")
+            fig = go.Figure(go.Bar(
+                x=imp["mae_increase_mean"], y=imp["group_bn"], orientation="h",
+                error_x=dict(type="data", array=imp["mae_increase_std"], color=ui.MUTED),
+                marker_color=[ui.GREEN if v > 0 else ui.RISK_RED for v in imp["mae_increase_mean"]],
+                hovertemplate="%{y}: MAE %{x:+.1f}<extra></extra>"))
+            fig.add_vline(x=0, line_color=ui.INK, line_width=1)
+            fig.update_xaxes(title="তথ্যটি এলোমেলো করলে MAE কত বাড়ে (রোগী/সপ্তাহ)")
+            st.plotly_chart(base_layout(fig, 320), config=PLOT_CONFIG, width="stretch")
+            st.markdown(
+                f"প্রতিটি তথ্য-গোষ্ঠী ৩০ বার এলোমেলো (shuffle) করে দেখা হয়েছে ২০২৫ টেস্ট ডেটায় "
+                f"{info['regressor']}-এর ভুল কতটা বাড়ে (মূল MAE {ui.bn(imp['base_mae'].iloc[0], '{:.1f}')})। "
+                "যত বেশি বাড়ে, মডেল তত বেশি সেই তথ্যের উপর নির্ভর করে। **লাল (ঋণাত্মক)** মানে "
+                "এলোমেলো করলে ভুল বরং কমেছে, অর্থাৎ ২০২৫ সালে সেই তথ্য মডেলকে সাহায্য করেনি।")
+            st.caption("এটি দেখায় মডেল কী ব্যবহার করে, কোনটি ডেঙ্গুর কারণ তা নয়।")
+
     for fig_name, title in [("regression_test_2025.png", "২০২৫ টেস্ট সেটে সাপ্তাহিক অনুমান"),
                             ("confusion_matrices.png", "Confusion matrix, ২০২৫ টেস্ট সেট")]:
         path = C.FIG_DIR / fig_name

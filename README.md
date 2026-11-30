@@ -37,7 +37,8 @@ dengue-risk-chattogram/
 │   ├── 02_fetch_weather.py        # download Open-Meteo weather (optional check)
 │   ├── 03_build_weekly_dataset.py # daily -> weekly + lag features + latest week
 │   ├── 04_first_eda.py            # first plots
-│   └── 05_train_models.py         # baselines + models, metrics, saved models
+│   ├── 05_train_models.py         # baselines + models, metrics, saved models
+│   └── 06_feature_importance.py   # which features the model uses (permutation importance)
 ├── app/
 │   ├── app.py                     # Streamlit app: pages and logic
 │   └── ui.py                      # design: colours, CSS, illustrations, Bangla numbers
@@ -58,6 +59,7 @@ python src/02_fetch_weather.py        # optional, needs internet
 python src/03_build_weekly_dataset.py
 python src/04_first_eda.py
 python src/05_train_models.py         # trains, evaluates, saves models/
+python src/06_feature_importance.py   # feature-group importance on the 2025 test set
 streamlit run app/app.py              # opens the app in your browser
 ```
 
@@ -79,3 +81,9 @@ streamlit run app/app.py              # opens the app in your browser
 The simple persistence baseline beat both ML regressors. The Random Forest classifier
 caught both high-risk weeks (recall 1.00) but gave 6 false alarms (precision 0.25, F1 0.40).
 With only 2 positive test weeks, these classification scores are very unstable.
+
+**Feature importance** (`src/06_feature_importance.py`, permutation of feature groups,
+30 repeats, 2025 test set): shuffling past case counts raises the Random Forest
+Regressor's MAE by about 183 cases/week, while shuffling any weather group changes it
+by less than 8 (and slightly lowers it). On this data the model relies almost only on
+recent case counts, which explains why the persistence baseline is so hard to beat.
