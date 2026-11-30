@@ -128,3 +128,20 @@ The classifier uses a probability cutoff of **0.50** to assign its predicted cla
 
 ---
 
+## 🧩 Data Processing & Feature Engineering
+
+### Data Source
+
+The main dataset is **[Dengue and Weather Data Bangladesh 2022–2025](https://www.kaggle.com/datasets/brownsugar297/dengue-and-weather-data-bangladesh-20222025)** from Kaggle, based on DGHS data.
+
+The dataset contains daily dengue patient counts and weather information by administrative division. The model uses the Chattogram Division records.
+
+| Variable | Description | Weekly aggregation |
+|---|---|---|
+| `Patients` | Reported dengue patients | Sum |
+| `rainfall` | Rainfall | Sum |
+| `max temp` | Maximum temperature | Mean |
+| `min temp` | Minimum temperature | Mean |
+| `humidity` | Relative humidity | Mean |
+
+The weekly dataset uses **Monday–Sunday weeks** and keeps complete weeks. The final target is the number of patients in the following week.
