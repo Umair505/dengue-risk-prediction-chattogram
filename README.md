@@ -96,3 +96,35 @@ flowchart TD
     M --> P["Download forecast CSV"]
 ```
 
+### Model Architecture
+
+The prediction system uses two separate Random Forest models because it solves two different machine-learning tasks.
+
+```mermaid
+flowchart TD
+    A["20 engineered input features"] --> B["Random Forest Classifier<br/>300 decision trees"]
+    A --> C["Random Forest Regressor<br/>300 decision trees"]
+
+    B --> D["Probability of high-risk week"]
+    D --> E{"Probability ≥ 0.50?"}
+    E --> F["High-risk classification"]
+
+    C --> G["Estimated next-week patient count"]
+
+    F --> H["Streamlit prediction dashboard"]
+    G --> H
+```
+
+**Model clarification:** The current repository does **not** implement a Transformer, Transformer Encoder/Decoder, or self-attention architecture. The implemented prediction models are Random Forest models. The diagrams above describe the actual code rather than an unimplemented architecture.
+
+### Prediction Tasks
+
+| Task | Target | Model output |
+|---|---|---|
+| Classification | Whether next week's cases exceed the training-derived high-risk threshold | High-risk probability and predicted class |
+| Regression | Number of dengue patients in the next week | Estimated patient count |
+
+The classifier uses a probability cutoff of **0.50** to assign its predicted class. This is different from the **606 cases/week** threshold used to define the high-risk target label.
+
+---
+
