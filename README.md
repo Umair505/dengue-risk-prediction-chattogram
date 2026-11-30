@@ -188,3 +188,71 @@ Only information available before the target week is used as model input. The ta
 - Scaling for Logistic Regression is included inside a scikit-learn Pipeline.
 
 ---
+
+## 🤖 Model Development
+
+### Classification Models
+
+- Persistence baseline
+- Most-common-class baseline
+- Logistic Regression
+- Decision Tree
+- Random Forest Classifier
+
+### Regression Models
+
+- Persistence baseline
+- Linear Regression
+- Random Forest Regressor
+
+### Training and Evaluation Strategy
+
+| Stage | Data period | Purpose |
+|---|---|---|
+| Model training for validation | 2022–2023 | Fit candidate models |
+| Validation | 2024 | Select the classifier and regressor |
+| Final model training | 2022–2024 | Train the selected models |
+| Final testing | 2025 | Evaluate on unseen weeks |
+
+The final high-risk threshold is the **75th percentile of next-week cases in the 2022–2024 training data**, equal to **606 cases per week**. This is a statistical project threshold, not a clinical or government-defined risk level.
+
+---
+
+## 📊 Experimental Results
+
+### 1. Classification — 2025 Test Set
+
+<em>43 test weeks; only 2 actual high-risk weeks.</em>
+
+| Model | Precision | Recall | F1-score | ROC-AUC |
+|---|---:|---:|---:|---:|
+| Persistence baseline | 1.000 | 0.500 | 0.667 | 0.951 |
+| Most common class | 0.000 | 0.000 | 0.000 | — |
+| Logistic Regression | 0.286 | 1.000 | 0.444 | 0.988 |
+| Decision Tree | 0.250 | 1.000 | 0.400 | 0.927 |
+| **Random Forest** | **0.286** | **1.000** | **0.444** | **0.988** |
+
+The selected Random Forest classifier detected both high-risk weeks (**recall = 1.00**) but also produced **5 false-positive alerts**. Since there were only two positive weeks in the test set, these scores are highly sensitive to individual predictions and should not be interpreted as proof of reliable early-warning performance.
+
+### 2. Regression — 2025 Test Set
+
+| Model | MAE (cases/week) | RMSE (cases/week) |
+|---|---:|---:|
+| **Persistence baseline** | **34.8** | **57.3** |
+| Linear Regression | 51.5 | 73.6 |
+| Random Forest Regressor | 63.9 | 97.1 |
+
+**Key finding:** The simple persistence baseline — using the latest known week's case count as the next-week estimate — achieved lower MAE and RMSE than both machine-learning regressors on the 2025 test set. This is an important result and is reported transparently.
+
+### 3. Confusion Matrices
+
+<p align="center">
+  <img src="reports/figures/confusion_matrices.png" alt="Classification confusion matrices on the 2025 test set" width="100%">
+</p>
+
+### 4. Regression Predictions
+
+<p align="center">
+  <img src="reports/figures/regression_test_2025.png" alt="Actual and predicted dengue cases on the 2025 test set" width="96%">
+</p>
+
