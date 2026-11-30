@@ -159,3 +159,32 @@ Each prediction is based on **20 features**:
 | Seasonal indicators | Week of year and month | 2 |
 | **Total** | | **20** |
 
+### Feature Timeline
+
+```mermaid
+flowchart LR
+    A["4 weeks before"] --> B["3 weeks before"]
+    B --> C["2 weeks before"]
+    C --> D["1 week before"]
+    D --> E["Forecast target week"]
+
+    A --- F["Weather history"]
+    B --- F
+    C --- F
+    D --- F
+
+    C --- G["Previous case history"]
+    D --- G
+```
+
+Only information available before the target week is used as model input. The target is always **the following week's patient count**.
+
+### Data Leakage Prevention
+
+- The dataset is split chronologically; the rows are **not shuffled**.
+- The high-risk threshold is calculated from training data only.
+- Model selection is performed using the 2024 validation year.
+- The final 2025 test period is kept separate and used for final evaluation.
+- Scaling for Logistic Regression is included inside a scikit-learn Pipeline.
+
+---
