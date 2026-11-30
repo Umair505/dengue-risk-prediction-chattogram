@@ -1,90 +1,98 @@
-# সুরক্ষা (Suraksha): Dengue Risk Prediction System for Chattogram
+<div align="center">
 
-*আগাম সতর্কতা, সুস্থ আগামীর প্রত্যয়।*
+# 🛡️ সুরক্ষা | SURAKSHA
 
-A machine learning project (CSE 466) that estimates **next week's** dengue risk for
-**Chattogram division**, Bangladesh, using past dengue cases and weather data,
-with a Bangla Streamlit dashboard.
+### Machine Learning-Based Dengue Risk Prediction System for Chattogram Division
 
-> This is an academic prototype. It is **not** a medical or official warning tool.
+**আগাম সতর্কতা, সুস্থ আগামীর প্রত্যয়।**
 
-## Project status
-- [x] Week 1: Project setup, data inspection and weekly dataset scripts
-- [x] Week 2: EDA and feature checks (`src/04_first_eda.py`)
-- [x] Week 3: Model training and evaluation (baselines, LR, DT, RF) - `src/05_train_models.py`
-- [x] Week 4a: Streamlit app "সুরক্ষা" - `app/app.py` + `app/ui.py`
-- [x] Week 4a+: Awareness page (WHO advice in Bangla) and CSV download of a forecast
-- [ ] Week 4b: Report and presentation
+[![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7.2-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.51.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Project](https://img.shields.io/badge/CSE%20466-Academic%20Project-14532D)](#project-overview)
+[![Region](https://img.shields.io/badge/Region-Chattogram%20Division-2A86C9)](#study-area--data)
 
-## Data
-| Data | Source | Licence |
-|---|---|---|
-| Daily dengue cases + weather, by division (2022-01-01 to 2025-10-31) | [Kaggle: Dengue and Weather Data Bangladesh 2022–2025](https://www.kaggle.com/datasets/brownsugar297/dengue-and-weather-data-bangladesh-20222025) (based on DGHS data) | CC0 |
-| Daily weather for Chattogram city (optional check) | [Open-Meteo Historical Weather API](https://open-meteo.com/) (ERA5) | CC BY 4.0 |
+</div>
 
-**Limitation:** Public data is available at the division level, not for Chattogram city only.
-Put the Kaggle file in `data/raw/dengue_bangladesh.csv` (raw data is not uploaded to GitHub).
+---
 
-## Folder structure
+## 📌 Project Overview
+
+**সুরক্ষা (Suraksha)** is a machine-learning-based dengue risk prediction prototype developed for **Chattogram Division, Bangladesh**. It uses historical dengue patient counts and weather observations to estimate:
+
+1. **Next-week dengue risk** — the probability that the upcoming week will be classified as high risk.
+2. **Next-week dengue cases** — the estimated number of reported patients for the upcoming week.
+
+The project combines data inspection, weekly aggregation, time-aware feature engineering, model training, evaluation, feature-importance analysis, and a Bangla-language Streamlit dashboard.
+
+> **Important:** This is an academic research prototype, not a medical diagnostic system or an official public-health warning service. The data represents the **Chattogram Division**, not Chattogram City alone.
+
+## ✨ Project at a Glance
+
+| Component | Implementation |
+|---|---|
+| Study area | Chattogram Division, Bangladesh |
+| Data period | 1 January 2022 – 31 October 2025 |
+| Processed weekly dataset | 194 labelled weekly observations |
+| Prediction horizon | 1 week ahead |
+| Input features | 20 engineered features |
+| Classification model | Random Forest Classifier |
+| Regression model | Random Forest Regressor |
+| High-risk threshold | More than 606 cases/week |
+| Final holdout evaluation | 2025 — 43 weeks |
+| Web application | Bangla Streamlit dashboard — 7 pages |
+
+---
+
+## 🖥️ Dashboard Preview
+
+<p align="center">
+  <img src="docs/screenshot_home.png" alt="সুরক্ষা Streamlit dashboard home page" width="96%">
+</p>
+
+<p align="center"><em>Home dashboard preview — the application provides interactive prediction, historical analysis, weather analysis, model evaluation, awareness and project-information pages.</em></p>
+
+> **Screenshot note:** This is a visual preview of the home page captured earlier. The evaluation tables below are based on the current committed result files in `reports/`.
+
+### Dashboard Pages
+
+| Page | Main functionality |
+|---|---|
+| 🏠 **হোম — Home** | Project overview, next-week risk gauge, monthly dengue/rainfall chart, latest weather inputs and model-performance summary |
+| 🔍 **ডেঙ্গু ঝুঁকি পূর্বাভাস — Prediction** | Select a completed week, edit recent weather/case inputs, validate input values and generate a one-week forecast |
+| 📈 **ঐতিহাসিক বিশ্লেষণ — Historical Analysis** | Weekly case trends, high-risk threshold, monthly patterns and yearly totals |
+| 🌦️ **আবহাওয়ার তথ্য — Weather Analysis** | Rainfall, temperature, humidity and lag-correlation analysis |
+| 🧠 **মডেল ও পারফরম্যান্স — Model Performance** | Classification/regression results, confusion matrices, test predictions and permutation feature importance |
+| 🛡️ **সচেতনতা ও প্রতিরোধ — Awareness & Prevention** | Bangla dengue-prevention guidance, symptoms and warning signs based on WHO information |
+| ℹ️ **প্রকল্প সম্পর্কে — About** | Project purpose, data source, scope, limitations and disclaimer |
+
+The prediction page also provides a **CSV download** containing the selected input values and forecast outputs.
+
+---
+
+## 🏗️ System Architecture
+
+The following diagram represents the workflow implemented in this repository.
+
+```mermaid
+flowchart TD
+    A["Kaggle dengue and weather dataset"] --> B["Inspect and validate raw data"]
+    B --> C["Filter Chattogram Division"]
+    C --> D["Daily-to-weekly aggregation"]
+    D --> E["Lag feature engineering"]
+    E --> F["Chronological model development"]
+
+    F --> G["Validation cycle<br/>Train: 2022–2023<br/>Validate: 2024"]
+    G --> H["Select classifier and regressor"]
+
+    H --> I["Final training<br/>2022–2024"]
+    I --> J["Unseen holdout test<br/>2025"]
+    I --> K["Save trained models<br/>.joblib + model_info.json"]
+
+    J --> L["Evaluation reports<br/>Metrics and figures"]
+    K --> M["Bangla Streamlit dashboard"]
+    M --> N["High-risk probability"]
+    M --> O["Predicted next-week cases"]
+    M --> P["Download forecast CSV"]
 ```
-dengue-risk-chattogram/
-├── .streamlit/config.toml         # app colours (green theme)
-├── data/
-│   ├── raw/                       # dengue_bangladesh.csv (not on GitHub)
-│   └── processed/                 # weekly dataset + latest week
-├── src/
-│   ├── config.py                  # all settings (file name, column names, date format)
-│   ├── 01_inspect_data.py         # look at the raw data
-│   ├── 02_fetch_weather.py        # download Open-Meteo weather (optional check)
-│   ├── 03_build_weekly_dataset.py # daily -> weekly + lag features + latest week
-│   ├── 04_first_eda.py            # first plots
-│   ├── 05_train_models.py         # baselines + models, metrics, saved models
-│   └── 06_feature_importance.py   # which features the model uses (permutation importance)
-├── app/
-│   ├── app.py                     # Streamlit app: pages and logic
-│   └── ui.py                      # design: colours, CSS, illustrations, Bangla numbers
-├── models/                        # saved models + model_info.json
-├── reports/                       # results tables + figures
-├── PROJECT_CONTEXT.md             # full project summary (for report / future work)
-└── requirements.txt
-```
 
-## How to run
-```bash
-python -m venv .venv
-# Windows:  .venv\Scripts\activate      macOS/Linux:  source .venv/bin/activate
-pip install -r requirements.txt
-
-python src/01_inspect_data.py
-python src/02_fetch_weather.py        # optional, needs internet
-python src/03_build_weekly_dataset.py
-python src/04_first_eda.py
-python src/05_train_models.py         # trains, evaluates, saves models/
-python src/06_feature_importance.py   # feature-group importance on the 2025 test set
-streamlit run app/app.py              # opens the app in your browser
-```
-
-## Methods
-- Weekly data (Mon–Sun), lag features: weather 1–4 weeks, cases 1–2 weeks before the target week
-- Time-based split, no shuffling: models chosen on validation year 2024 (trained 2022–2023),
-  final models trained on 2022–2024 and tested once on 2025 (Jan–Oct)
-- "High risk" = next week's cases above the 75th percentile of **training** data (606 cases/week)
-- Baselines first (persistence, most common class), then Logistic Regression, Decision Tree, Random Forest
-- Metrics: Precision, Recall, F1, ROC-AUC, confusion matrix; MAE and RMSE for case counts
-
-## Results (test set: 2025, 43 weeks, only 2 high-risk weeks)
-| Case count model | MAE | RMSE |
-|---|---|---|
-| Baseline: persistence | 34.8 | 57.3 |
-| Linear Regression | 51.5 | 73.6 |
-| Random Forest Regressor | 63.9 | 97.1 |
-
-The simple persistence baseline beat both ML regressors. The Random Forest classifier
-caught both high-risk weeks (recall 1.00) but gave 6 false alarms (precision 0.25, F1 0.40).
-With only 2 positive test weeks, these classification scores are very unstable.
-
-**Feature importance** (`src/06_feature_importance.py`, permutation of feature groups,
-30 repeats, 2025 test set): shuffling past case counts raises the Random Forest
-Regressor's MAE by about 183 cases/week, while shuffling any weather group changes it
-by less than 8 (and slightly lowers it). On this data the model relies almost only on
-recent case counts, which explains why the persistence baseline is so hard to beat.
