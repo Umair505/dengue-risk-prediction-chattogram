@@ -256,3 +256,240 @@ The selected Random Forest classifier detected both high-risk weeks (**recall = 
   <img src="reports/figures/regression_test_2025.png" alt="Actual and predicted dengue cases on the 2025 test set" width="96%">
 </p>
 
+### 5. Feature Importance — Permutation Analysis
+
+The feature-importance experiment shuffles each feature group **30 times** on the 2025 test set and measures the change in the Random Forest Regressor's MAE. A larger positive increase means the model depended more on that group.
+
+<p align="center">
+  <img src="reports/figures/feature_importance.png" alt="Permutation feature importance for the Random Forest Regressor" width="92%">
+</p>
+
+| Feature group | Mean MAE increase after shuffling |
+|---|---:|
+| Previous dengue cases (1–2 weeks) | **+182.9 ± 25.7** |
+| Seasonal indicators | +0.8 ± 0.8 |
+| Humidity (1–4 weeks) | −2.0 ± 1.3 |
+| Rainfall (1–4 weeks) | −4.8 ± 2.3 |
+| Maximum temperature (1–4 weeks) | −5.4 ± 3.6 |
+| Minimum temperature (1–4 weeks) | −7.5 ± 2.8 |
+
+**Interpretation:** The fitted regressor relies heavily on recent dengue case counts. Shuffling the weather feature groups did not increase test error in this experiment. This describes what the model used on this test set; it does **not** establish the causes of dengue transmission.
+
+### 6. Exploratory Data Analysis
+
+<details>
+<summary><strong>View EDA graphs</strong></summary>
+
+#### Weekly dengue cases and rainfall
+
+<p align="center">
+  <img src="reports/figures/cases_and_rain.png" alt="Weekly dengue cases and rainfall" width="96%">
+</p>
+
+#### Average weekly cases by month
+
+<p align="center">
+  <img src="reports/figures/cases_by_month.png" alt="Average weekly dengue cases by month" width="88%">
+</p>
+
+#### Lag-feature correlations with next-week cases
+
+<p align="center">
+  <img src="reports/figures/lag_correlation.png" alt="Lag feature correlations with next-week dengue cases" width="88%">
+</p>
+
+</details>
+
+---
+
+## ⚠️ Scope & Limitations
+
+1. **Division-level data:** The dataset represents Chattogram Division, including districts beyond Chattogram City. It must not be described as city-only data.
+2. **Reported cases:** The patient counts represent reported hospital cases; under-reporting may exist.
+3. **Limited history:** The model has only a few years of historical observations, including an unusually large outbreak in 2023.
+4. **Small test sample:** The 2025 test set contains only two high-risk weeks, making classification metrics unstable.
+5. **Baseline performance:** The persistence baseline outperformed the machine-learning regressors on the final test set.
+6. **Statistical threshold:** The 606-case threshold is calculated from training data and is not an official or medically validated threshold.
+7. **Weather limitations:** The model uses weather variables from the Kaggle dataset. The optional Open-Meteo download is a separate city-level comparison and is not used as the model's training input.
+8. **Unobserved factors:** Population, sanitation, mosquito density, public-health interventions and other relevant variables are not included.
+9. **Correlation is not causation:** Statistical associations do not prove that a weather variable causes dengue cases.
+
+---
+
+## 🚀 Run the Project Locally
+
+### 1. Clone the repository
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd dengue-risk-prediction-chattogram
+```
+
+### 2. Create and activate a virtual environment
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+**macOS / Linux:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Add the raw dataset
+
+Download the Kaggle dataset and place the CSV file at:
+
+```text
+data/raw/dengue_bangladesh.csv
+```
+
+The raw dataset is not included in this repository. Check the column names and date format using the first pipeline script before building the weekly dataset.
+
+### 5. Run the data and model pipeline
+
+```bash
+python src/01_inspect_data.py
+python src/02_fetch_weather.py
+python src/03_build_weekly_dataset.py
+python src/04_first_eda.py
+python src/05_train_models.py
+python src/06_feature_importance.py
+```
+
+`02_fetch_weather.py` is optional. It downloads historical Chattogram City weather from Open-Meteo for comparison; those downloaded values are not used by the current model pipeline.
+
+### 6. Launch the dashboard
+
+```bash
+streamlit run app/app.py
+```
+
+Streamlit will provide a local URL, usually:
+
+```text
+http://localhost:8501
+```
+
+### Pipeline Scripts
+
+| Script | Purpose | Main output |
+|---|---|---|
+| `01_inspect_data.py` | Inspect raw data, columns, dates and missing values | Console report |
+| `02_fetch_weather.py` | Optional Open-Meteo weather download | `data/raw/openmeteo_chattogram.csv` |
+| `03_build_weekly_dataset.py` | Filter Chattogram, aggregate weekly data and create lag features | `chattogram_weekly.csv`, `chattogram_latest_week.csv` |
+| `04_first_eda.py` | Generate exploratory data-analysis figures | `reports/figures/` |
+| `05_train_models.py` | Train, validate, test and save models | `models/`, result CSVs and evaluation figures |
+| `06_feature_importance.py` | Run grouped permutation-importance analysis | `feature_importance.csv` and `feature_importance.png` |
+
+---
+
+## 📁 Repository Structure
+
+```text
+dengue-risk-prediction-chattogram/
+│
+├── app/
+│   ├── app.py                         # Streamlit app and application logic
+│   └── ui.py                          # UI theme, CSS, SVG illustrations and helpers
+│
+├── data/
+│   ├── raw/                           # Raw Kaggle CSV (download separately)
+│   └── processed/
+│       ├── chattogram_weekly.csv      # Weekly labelled dataset
+│       └── chattogram_latest_week.csv # Latest week for forecasting
+│
+├── deploy/
+│   ├── DEPLOY_GUIDE.md                # Deployment instructions
+│   ├── pin_requirements.py            # Pin local package versions
+│   └── landing/
+│       └── index.html                 # Optional Vercel landing page
+│
+├── docs/
+│   └── screenshot_home.png            # Dashboard screenshot
+│
+├── models/
+│   ├── classifier.joblib              # Saved Random Forest classifier
+│   ├── regressor.joblib               # Saved Random Forest regressor
+│   └── model_info.json                # Selected models, features and threshold
+│
+├── reports/
+│   ├── figures/
+│   │   ├── cases_and_rain.png
+│   │   ├── cases_by_month.png
+│   │   ├── confusion_matrices.png
+│   │   ├── feature_importance.png
+│   │   ├── lag_correlation.png
+│   │   └── regression_test_2025.png
+│   ├── feature_importance.csv
+│   ├── results_classification.csv
+│   ├── results_regression.csv
+│   └── test_predictions.csv
+│
+├── src/
+│   ├── config.py
+│   ├── 01_inspect_data.py
+│   ├── 02_fetch_weather.py
+│   ├── 03_build_weekly_dataset.py
+│   ├── 04_first_eda.py
+│   ├── 05_train_models.py
+│   └── 06_feature_importance.py
+│
+├── .streamlit/
+│   └── config.toml
+├── requirements.txt
+├── PROJECT_CONTEXT.md
+└── README.md
+```
+
+---
+
+## 🌐 Deployment
+
+The application is built with Streamlit and is intended to run on **Streamlit Community Cloud**.
+
+- **Main application file:** `app/app.py`
+- **Deployment guide:** [`deploy/DEPLOY_GUIDE.md`](deploy/DEPLOY_GUIDE.md)
+- **Optional landing page:** `deploy/landing/index.html`
+
+The optional Vercel landing page embeds the Streamlit application. Before deploying it, replace the placeholder `APP_URL` in `deploy/landing/index.html` with the actual Streamlit Community Cloud URL.
+
+> No verified public deployment URL is included in this repository yet. Add the final live URL here after deployment.
+
+---
+
+## 👥 Team Members
+
+| No. | Name | Student ID |
+|:---:|---|:---:|
+| 1 | **MOHAMMAD MOINUL ISLAM** | `233016212` |
+| 2 | **ASSAD ALI CHOWDHURY** | `233009912` |
+| 3 | **MOHAMMAD RIMON** | `233016912` |
+
+---
+
+## 📚 References & Data Sources
+
+1. **Kaggle Dataset:** [Dengue and Weather Data Bangladesh 2022–2025](https://www.kaggle.com/datasets/brownsugar297/dengue-and-weather-data-bangladesh-20222025) — based on DGHS data; dataset licence stated as CC0.
+2. **Open-Meteo:** [Historical Weather API](https://open-meteo.com/) — optional historical weather comparison for Chattogram City.
+3. **World Health Organization:** [Dengue and severe dengue — Fact sheet](https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue) — awareness and prevention information used in the dashboard.
+
+---
+
+<div align="center">
+
+**সুরক্ষা | Suraksha**  
+*আগাম সতর্কতা, সুস্থ আগামীর প্রত্যয়।*
+
+</div>
