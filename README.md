@@ -13,6 +13,7 @@ with a Bangla Streamlit dashboard.
 - [x] Week 2: EDA and feature checks (`src/04_first_eda.py`)
 - [x] Week 3: Model training and evaluation (baselines, LR, DT, RF) - `src/05_train_models.py`
 - [x] Week 4a: Streamlit app "সুরক্ষা" - `app/app.py` + `app/ui.py`
+- [x] Week 4a+: Awareness page (WHO advice in Bangla) and CSV download of a forecast
 - [ ] Week 4b: Report and presentation
 
 ## Data

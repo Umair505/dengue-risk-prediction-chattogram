@@ -169,6 +169,7 @@ PAGES = {
     "history": ":material/show_chart: ঐতিহাসিক বিশ্লেষণ",
     "weather": ":material/cloud: আবহাওয়ার তথ্য",
     "model": ":material/stacks: মডেল ও পারফরম্যান্স",
+    "aware": ":material/health_and_safety: সচেতনতা ও প্রতিরোধ",
     "about": ":material/info: প্রকল্প সম্পর্কে",
 }
 keys = list(PAGES)
@@ -391,6 +392,26 @@ def page_predict():
 ২০২৫ টেস্ট ডেটায় সরল বেসলাইনের ভুল (MAE) ML মডেলের চেয়ে কম ছিল, তাই দুটো সংখ্যাই দেখুন।</p>"""),
             unsafe_allow_html=True)
 
+    # ---- Save the result: inputs + outputs in one CSV row (opens in Excel) ----
+    result = pd.DataFrame([{
+        "input_week_end": ts.date(),
+        "forecast_week_end": target_end.date(),
+        **x,                                            # every input the model saw
+        "high_risk_probability": round(proba, 4),
+        "high_risk": proba >= 0.5,
+        "high_risk_threshold_cases": THRESHOLD,
+        "predicted_cases": round(pred_cases, 1),
+        "persistence_baseline_cases": int(cases_b1),
+        "classifier": info["classifier"],
+        "regressor": info["regressor"],
+        "note": "Academic prototype - not a medical or official warning",
+    }])
+    st.download_button(
+        "ফলাফল ডাউনলোড করুন (CSV)",
+        data=result.to_csv(index=False).encode("utf-8-sig"),   # utf-8-sig: Excel opens it correctly
+        file_name=f"suraksha_forecast_{target_end.date()}.csv",
+        mime="text/csv", icon=":material/download:")
+
 
 # ------------------------------------------------------------------
 # Page: History
@@ -567,5 +588,61 @@ def page_about():
             unsafe_allow_html=True)
 
 
+# ------------------------------------------------------------------
+# Page: Awareness and prevention
+# Source: WHO fact sheet "Dengue" (21 August 2025),
+# https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue
+# ------------------------------------------------------------------
+def tip_list(items):
+    return "".join(f'<p style="margin:.25rem 0">• {t}</p>' for t in items)
+
+
+def page_aware():
+    st.markdown("## সচেতনতা ও প্রতিরোধ")
+    st.write("পূর্বাভাসে ঝুঁকি বেশি দেখালে কী করবেন? নিচের তথ্য বিশ্ব স্বাস্থ্য সংস্থার (WHO) "
+             "ডেঙ্গু বিষয়ক তথ্যপত্র থেকে সহজ ভাষায় নেওয়া।")
+
+    c1, c2 = st.columns(2, gap="medium")
+    with c1:
+        st.markdown(ui.card("🦟 মশার কামড় থেকে বাঁচুন", tip_list([
+            "ডেঙ্গুর মশা (এডিস) <b>দিনের বেলায়</b> কামড়ায়, তাই দিনেও সাবধান থাকুন।",
+            "শরীর যতটা সম্ভব ঢেকে রাখে এমন জামা পরুন।",
+            "দিনে ঘুমালেও মশারি ব্যবহার করুন।",
+            "জানালায় নেট লাগান।",
+            "মশা তাড়ানোর লোশন (DEET, Picaridin বা IR3535 যুক্ত), কয়েল বা ভেপোরাইজার ব্যবহার করুন।",
+        ])), unsafe_allow_html=True)
+        st.markdown(ui.card("🪣 মশার জন্মস্থান নষ্ট করুন", tip_list([
+            "বাড়ির পানি রাখার পাত্র <b>সপ্তাহে একবার</b> খালি করে পরিষ্কার করুন এবং ঢেকে রাখুন।",
+            "টায়ার, ডাবের খোসা, প্লাস্টিকের পাত্র, ফুলের টব: যেখানে পানি জমে, সেগুলো সরিয়ে ফেলুন।",
+            "ময়লা-আবর্জনা নির্দিষ্ট জায়গায় ফেলুন।",
+            "প্রতিটি বাড়ি মশার জন্মস্থান কমালে পুরো এলাকার সংক্রমণ কমে।",
+        ])), unsafe_allow_html=True)
+    with c2:
+        st.markdown(ui.card("🤒 সাধারণ লক্ষণ", tip_list([
+            "বেশিরভাগ মানুষের লক্ষণ থাকে না বা হালকা থাকে, ১–২ সপ্তাহে সেরে ওঠে।",
+            "লক্ষণ থাকলে সাধারণত সংক্রমণের ৪–১০ দিন পরে শুরু হয়, থাকে ২–৭ দিন।",
+            "উচ্চ জ্বর, তীব্র মাথাব্যথা, চোখের পেছনে ব্যথা।",
+            "পেশি ও গাঁটে ব্যথা, বমিভাব বা বমি, গ্রন্থি ফোলা, শরীরে র‍্যাশ।",
+        ])), unsafe_allow_html=True)
+        st.markdown(ui.card("🚨 এই লক্ষণ দেখলে দেরি না করে হাসপাতালে যান", tip_list([
+            "তীব্র পেট ব্যথা, বারবার বমি।",
+            "দ্রুত শ্বাস নেওয়া।",
+            "মাড়ি বা নাক দিয়ে রক্ত পড়া; বমি বা পায়খানায় রক্ত।",
+            "খুব ক্লান্তি, অস্থিরতা, খুব বেশি পিপাসা।",
+            "ফ্যাকাশে ও ঠান্ডা ত্বক, দুর্বল লাগা।",
+        ]) + '<p class="note">এই লক্ষণগুলো প্রায়ই জ্বর চলে যাওয়ার পরে আসে, তাই জ্বর কমলেই নিশ্চিন্ত হবেন না। '
+            'দ্বিতীয়বার ডেঙ্গু হলে মারাত্মক হওয়ার ঝুঁকি বেশি।</p>'), unsafe_allow_html=True)
+
+    st.markdown(ui.card("💊 ডেঙ্গু হলে", tip_list([
+        "বিশ্রাম নিন এবং প্রচুর পানি ও তরল পান করুন।",
+        "ব্যথা বা জ্বরের জন্য প্যারাসিটামল ব্যবহার করা যায়।",
+        "আইবুপ্রোফেন বা অ্যাসপিরিনের মতো ওষুধ এড়িয়ে চলুন, এগুলো রক্তপাতের ঝুঁকি বাড়ায়।",
+        "মারাত্মক লক্ষণের দিকে নজর রাখুন এবং যত দ্রুত সম্ভব ডাক্তারের সাথে যোগাযোগ করুন।",
+    ]) + '<p class="note">উৎস: World Health Organization, "Dengue" fact sheet, ২১ আগস্ট ২০২৫। '
+        'এই অ্যাপ চিকিৎসা পরামর্শ দেয় না; অসুস্থ হলে ডাক্তারের পরামর্শ নিন।</p>'),
+        unsafe_allow_html=True)
+
+
 {"home": page_home, "predict": page_predict, "history": page_history,
- "weather": page_weather, "model": page_model, "about": page_about}[page]()
+ "weather": page_weather, "model": page_model, "aware": page_aware,
+ "about": page_about}[page]()
