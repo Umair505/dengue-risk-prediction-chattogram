@@ -145,3 +145,17 @@ The dataset contains daily dengue patient counts and weather information by admi
 | `humidity` | Relative humidity | Mean |
 
 The weekly dataset uses **Monday–Sunday weeks** and keeps complete weeks. The final target is the number of patients in the following week.
+### Feature Engineering
+
+Each prediction is based on **20 features**:
+
+| Feature group | Variables | Number of features |
+|---|---|---:|
+| Rainfall history | Rainfall from 1–4 weeks before the target | 4 |
+| Maximum temperature history | Maximum temperature from 1–4 weeks before the target | 4 |
+| Minimum temperature history | Minimum temperature from 1–4 weeks before the target | 4 |
+| Humidity history | Humidity from 1–4 weeks before the target | 4 |
+| Previous dengue cases | Cases from 1–2 weeks before the target | 2 |
+| Seasonal indicators | Week of year and month | 2 |
+| **Total** | | **20** |
+
